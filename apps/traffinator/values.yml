@@ -45,3 +45,8 @@ postgres:
       enabled: true
       log: "write,ddl,role"   # audited statement classes (pgaudit.log)
       logCatalog: false        # off avoids noisy system-catalog reads
+    # Continuous WAL archiving + base backups (PITR) via the Barman Cloud plugin.
+    # The ObjectStore + ScheduledBackup live in apps/traffinator-db-backup.
+    backup:
+      enabled: true
+      objectStoreName: traffinator-minio

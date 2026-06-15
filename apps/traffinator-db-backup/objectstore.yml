@@ -1,0 +1,27 @@
+# Barman Cloud ObjectStore for the traffinator CNPG cluster — the local MinIO
+# target. Continuous WAL archiving + base backups land here for PITR and fast
+# restore. Off-site copies of this bucket are made by the rclone job.
+#
+# Credentials secret `minio-backup-creds` is created by ansible/apps.yml
+# (tag: traffinator-backup-secrets) and reuses the MinIO root creds.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: traffinator-minio
+  namespace: traffinator
+spec:
+  retentionPolicy: "7d"
+  configuration:
+    destinationPath: "s3://cnpg-backups/traffinator"
+    endpointURL: "http://minio.minio.svc:9000"
+    s3Credentials:
+      accessKeyId:
+        name: minio-backup-creds
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: minio-backup-creds
+        key: ACCESS_SECRET_KEY
+    wal:
+      compression: gzip
+    data:
+      compression: gzip

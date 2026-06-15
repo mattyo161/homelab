@@ -1,0 +1,26 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traffinator-db-backup
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  # Barman Cloud ObjectStore + ScheduledBackup for the traffinator CNPG cluster.
+  # The cluster references the ObjectStore via postgres.cnpg.backup in the
+  # traffinator chart values.
+  source:
+    repoURL: https://github.com/mattyo161/homelab.git
+    targetRevision: HEAD
+    path: apps/traffinator-db-backup
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: traffinator
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

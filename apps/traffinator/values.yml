@@ -45,3 +45,10 @@ postgres:
       enabled: true
       log: "write,ddl,role"   # audited statement classes (pgaudit.log)
       logCatalog: false        # off avoids noisy system-catalog reads
+
+# Scrape the backend's /metrics (django-prometheus). Prometheus picks up the
+# ServiceMonitor without a release label (selectors relaxed in prometheus-stack).
+backend:
+  metrics:
+    serviceMonitor:
+      enabled: true

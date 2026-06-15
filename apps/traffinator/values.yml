@@ -45,10 +45,8 @@ postgres:
       enabled: true
       log: "write,ddl,role"   # audited statement classes (pgaudit.log)
       logCatalog: false        # off avoids noisy system-catalog reads
-
-# Scrape the backend's /metrics (django-prometheus). Prometheus picks up the
-# ServiceMonitor without a release label (selectors relaxed in prometheus-stack).
-backend:
-  metrics:
-    serviceMonitor:
+    # Continuous WAL archiving + base backups (PITR) via the Barman Cloud plugin.
+    # The ObjectStore + ScheduledBackup live in apps/traffinator-db-backup.
+    backup:
       enabled: true
+      objectStoreName: traffinator-minio

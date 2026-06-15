@@ -537,6 +537,28 @@
             rootPassword: "{{ minio_root_password }}"
 
     # ------------------------------------------------------------------ #
+    # Traffinator backup credentials (CNPG ObjectStore → MinIO)
+    # Run: ansible-playbook -i inventory/hosts.yml apps.yml --tags traffinator-backup-secrets
+    #
+    # The barmancloud.cnpg.io/ObjectStore references this secret for S3 access to
+    # MinIO. Reuses the MinIO root creds (same vault vars as minio-secrets).
+    # ------------------------------------------------------------------ #
+    - name: Create traffinator MinIO backup credentials secret
+      tags: traffinator-backup-secrets
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig }}"
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: minio-backup-creds
+            namespace: traffinator
+          stringData:
+            ACCESS_KEY_ID: "{{ minio_root_user }}"
+            ACCESS_SECRET_KEY: "{{ minio_root_password }}"
+
+    # ------------------------------------------------------------------ #
     # App of Apps — ArgoCD now takes over from here
     # ------------------------------------------------------------------ #
     - name: Apply App of Apps root Application

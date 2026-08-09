@@ -86,7 +86,7 @@ prometheus:
           accessModes: ["ReadWriteOnce"]
           resources:
             requests:
-              storage: 20Gi
+              storage: 40Gi
 
     # Ship metrics to BetterStack Telemetry
     # Token stored in the betterstack-telemetry Secret (created by ansible/apps.yml)

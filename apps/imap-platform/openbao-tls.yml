@@ -1,0 +1,38 @@
+# OpenBao's certificate, from the homelab CA. Mailbox passwords cross this link.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: openbao-tls
+spec:
+  secretName: openbao-tls
+  issuerRef:
+    name: selfsigned-cluster-issuer
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  usages: [digital signature, key encipherment, server auth]
+  dnsNames:
+    - openbao
+    - openbao.imap
+    - openbao.imap.svc
+    - openbao.imap.svc.cluster.local
+    - localhost
+  ipAddresses:
+    - 127.0.0.1
+---
+# Only the imap app may reach OpenBao over the network.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: openbao
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: openbao}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/instance: imap}
+      ports:
+        - {port: 8200, protocol: TCP}

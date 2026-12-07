@@ -14,7 +14,7 @@ spec:
   project: default
   source:
     repoURL: git@github.com:mattyo161/imap-mail-manager.git
-    targetRevision: REPLACE_WITH_COMMIT # RELEASE
+    targetRevision: a5667a8d73102c0d22204f057673eda1378a1b36 # RELEASE
     path: deploy/chart
     helm:
       releaseName: imap
@@ -22,7 +22,7 @@ spec:
         - ../values-cluster.yaml
       parameters:
         - name: image.tag
-          value: sha-REPLACE_WITH_COMMIT # RELEASE
+          value: sha-a5667a8d73102c0d22204f057673eda1378a1b36 # RELEASE
   destination:
     server: https://kubernetes.default.svc
     namespace: imap

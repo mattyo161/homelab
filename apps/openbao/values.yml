@@ -1,0 +1,43 @@
+# OpenBao for the imap app (chart openbao/openbao). Single server, unsealed by hand
+# after every restart: see docs/runbooks/deploy.md in the imap-mail-manager repo.
+global:
+  tlsDisable: false
+
+injector:
+  enabled: false
+
+server:
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 512Mi}
+  dataStorage:
+    size: 2Gi
+    storageClass: longhorn
+  affinity: |
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - {key: kubernetes.io/hostname, operator: NotIn, values: [mou-pi5]}
+  volumes:
+    - name: tls
+      secret:
+        secretName: openbao-tls
+  volumeMounts:
+    - name: tls
+      mountPath: /openbao/tls
+      readOnly: true
+  extraEnvironmentVars:
+    BAO_CACERT: /openbao/tls/ca.crt
+  standalone:
+    config: |
+      ui = false
+      listener "tcp" {
+        address         = "[::]:8200"
+        cluster_address = "[::]:8201"
+        tls_cert_file   = "/openbao/tls/tls.crt"
+        tls_key_file    = "/openbao/tls/tls.key"
+      }
+      storage "pebbledb" {
+        path = "/openbao/data/pebbledb"
+      }

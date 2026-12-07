@@ -1,0 +1,22 @@
+# Database, cache and certificate for the imap app.
+# No cascading-delete finalizer: removing this app must not delete data.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: imap-platform
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/mattyo161/homelab.git
+    targetRevision: HEAD
+    path: apps/imap-platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: imap
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

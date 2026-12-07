@@ -1,0 +1,29 @@
+# OpenBao for the imap app. No cascading-delete finalizer: its volume holds the
+# mailbox passwords and keys.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openbao
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://openbao.github.io/openbao-helm
+      chart: openbao
+      targetRevision: "0.30.8"
+      helm:
+        releaseName: openbao
+        valueFiles:
+          - $values/apps/openbao/values.yml
+    - repoURL: https://github.com/mattyo161/homelab.git
+      targetRevision: HEAD
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: imap
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

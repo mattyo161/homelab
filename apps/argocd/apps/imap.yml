@@ -1,0 +1,38 @@
+# The imap app. Its chart and cluster values live in its own (private) repo, read
+# with the deploy key that `ansible/apps.yml --tags imap-secrets` installs.
+#
+# To release: set both lines marked RELEASE to the same commit of its main branch,
+# once CI has published the image for it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: imap
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:mattyo161/imap-mail-manager.git
+    targetRevision: REPLACE_WITH_COMMIT # RELEASE
+    path: deploy/chart
+    helm:
+      releaseName: imap
+      valueFiles:
+        - ../values-cluster.yaml
+      parameters:
+        - name: image.tag
+          value: sha-REPLACE_WITH_COMMIT # RELEASE
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: imap
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    # The first sync waits for the database to exist.
+    retry:
+      limit: 10
+      backoff: {duration: 30s, factor: 2, maxDuration: 5m}

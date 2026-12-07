@@ -559,6 +559,92 @@
             ACCESS_SECRET_KEY: "{{ minio_root_password }}"
 
     # ------------------------------------------------------------------ #
+    # imap secrets
+    # Run: ansible-playbook -i inventory/hosts.yml apps.yml --tags imap-secrets \
+    #        -e @imap/secrets.yml
+    # Variables are described in imap/secrets.yml.example.
+    # ------------------------------------------------------------------ #
+    - name: Check the imap variables are set
+      tags: imap-secrets
+      ansible.builtin.assert:
+        that:
+          - imap_secret_key | default('') | length >= 50
+          - imap_ghcr_token | default('') | length > 0
+          - "'PRIVATE KEY' in (imap_deploy_key | default(''))"
+          - imap_email_url | default('') | length > 0
+        fail_msg: "Fill in imap/secrets.yml and pass it with -e @imap/secrets.yml"
+        quiet: true
+
+    - name: Create imap namespace
+      tags: imap-secrets
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig }}"
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: imap
+
+    - name: Create imap application secrets
+      tags: imap-secrets
+      no_log: true
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig }}"
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: "{{ item.name }}"
+            namespace: imap
+          stringData: "{{ item.data }}"
+      loop:
+        - name: imap-app
+          data:
+            SECRET_KEY: "{{ imap_secret_key }}"
+        - name: imap-email
+          data:
+            EMAIL_URL: "{{ imap_email_url }}"
+
+    - name: Create imap image pull secret
+      tags: imap-secrets
+      no_log: true
+      vars:
+        ghcr_auth: "{{ ('mattyo161:' + imap_ghcr_token) | b64encode }}"
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig }}"
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          type: kubernetes.io/dockerconfigjson
+          metadata:
+            name: ghcr-pull
+            namespace: imap
+          stringData:
+            .dockerconfigjson: "{{ {'auths': {'ghcr.io': {'auth': ghcr_auth}}} | to_json }}"
+
+    - name: Let ArgoCD read the imap repository
+      tags: imap-secrets
+      no_log: true
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig }}"
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: imap-repo
+            namespace: argocd
+            labels:
+              argocd.argoproj.io/secret-type: repository
+          stringData:
+            type: git
+            url: git@github.com:mattyo161/imap-mail-manager.git
+            sshPrivateKey: "{{ imap_deploy_key }}"
+
+    # ------------------------------------------------------------------ #
     # App of Apps — ArgoCD now takes over from here
     # ------------------------------------------------------------------ #
     - name: Apply App of Apps root Application
